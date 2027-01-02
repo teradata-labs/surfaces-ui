@@ -29,7 +29,7 @@ const shipped = new Map<string, string>();
 export function shippedPrompt(catalog: EvalDef["catalog"], repo = REPO): string {
   // Read once per process: a run must send the same prompt for every call, even if the checkout is being edited (a resumed run
   // finds its sessions by a hash that includes it). `shippedPromptRecord` says exactly what was read.
-  const file = path.join(repo, "docs/catalog", catalog === "site" ? `site/${process.env.BENCH_SITE_PROMPT_FILE ?? "agent-prompt.md"}` : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md")); // BENCH_SITE_PROMPT_FILE: the site catalog's, e.g. page-prompt.md. BENCH_PROMPT_FILE: another of the library's generated prompts, e.g. agent-prompt-core.md
+  const file = path.join(repo, "docs/catalog", catalog === "site" ? (process.env.BENCH_SITE_CATALOG === "pages" ? "pages/agent-prompt.md" : `site/${process.env.BENCH_SITE_PROMPT_FILE ?? "agent-prompt.md"}`) : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md")); // BENCH_SITE_PROMPT_FILE: the site catalog's, e.g. page-prompt.md. BENCH_PROMPT_FILE: another of the library's generated prompts, e.g. agent-prompt-core.md
   if (!shipped.has(file)) shipped.set(file, readFileSync(file, "utf8"));
   return shipped.get(file)!;
 }
@@ -125,6 +125,8 @@ function dataBlock(def: EvalDef, fixtures: Fixtures): string {
 
 /** Where a data page's rows are, said the same way to both sides: only the place and the way in differ. */
 export function whereTheDataIs(side: Side, def: EvalDef): string {
+  if (def.catalog === "site" && process.env.BENCH_SITE_CATALOG === "pages" && side === "surfaces")
+    return `The tables are in the data source "${def.source}" (DuckDB; use "${def.source}" as the sourceId and write SQL over ${def.tables.join(", ")}). The rows are shown below so you can read them. A chart or a figure worked out from a table should load from there; a number you only quote in a sentence can be written in.`;
   if (def.catalog === "site") return `This is a page of text, not a data page: write the figures you need into it from the data below.${side === "elements" ? ` ${ELEMENTS_SCRIPTS}` : ""}`;
   const tables = def.tables.join(", ");
   if (side === "elements")

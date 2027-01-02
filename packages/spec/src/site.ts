@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { basicsCatalog } from "./basics.js";
+import { analyticsCatalog } from "./analytics.js";
+import { CALLOUT, basicsCatalog } from "./basics.js";
 import { type ComponentDefinition, extendCatalog } from "@surfaces-ui/document";
 import { action, childId, childList, dynamicString } from "@surfaces-ui/document";
 import { safeUrl } from "@surfaces-ui/document";
@@ -173,10 +174,25 @@ const SITE_COMPONENTS = {
     props: { text: dynamicString, cite: dynamicString.optional().describe("Who said it."), url: LINK.optional().describe("Where it was said.") },
     example: { id: "quote", component: "Quote", text: "The dashboard was there before I finished my coffee.", cite: "An analyst" },
   },
-  Callout: {
-    description: "A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown.",
-    props: { tone: z.enum(["note", "tip", "warning"]).optional(), title: dynamicString.optional(), text: dynamicString },
-    example: { id: "careful", component: "Callout", tone: "warning", text: "A full refresh **rebuilds every table**. Run it outside working hours." },
+  Callout: CALLOUT,
+  Stat: analyticsCatalog.components.Stat!,
+  Table: analyticsCatalog.components.Table!,
+  BarList: {
+    description:
+      "Horizontal bars over numbers you already have, each with its label and its number written out: five causes and their days, three plans and their prices. Largest first unless the order means something. This catalog has no query behind it, so this is its chart; give it the numbers themselves.",
+    props: {
+      label: z.string().min(1).describe("What the bars measure, as the caption: \"Average days late, by cause\"."),
+      items: z.array(z.strictObject({ label: z.string().min(1), value: z.number(), note: z.string().max(60).optional().describe("A few words after the number.") })).min(2).max(12),
+      format: z.enum(["number", "compact", "currency", "percent"]).optional(),
+      highlight: z.string().optional().describe("The label of the one bar to draw in the accent; the rest are drawn quietly."),
+    },
+    example: {
+      id: "causes",
+      component: "BarList",
+      label: "Average days late, by cause",
+      items: [{ label: "Quality", value: 48.6, note: "109 lines" }, { label: "Customs", value: 31 }, { label: "Logistics", value: 11.6 }],
+      highlight: "Quality",
+    },
   },
   PostCard: {
     description: "One post: its title (a link with `href`, otherwise it sends `open` with its `id`), date, a line of it and its tags.",
@@ -223,12 +239,13 @@ export const SITE_COMPONENT_NAMES = Object.keys(SITE_COMPONENTS) as (keyof typeo
 
 /**
  * The site catalog: the basics (layout, text, links, buttons, forms, navigation, the theme switch) and the
- * components a site adds. It has no data components, so an agent building a page for people to read is not offered
- * a PivotTable, and a data agent is not offered a Hero.
+ * components a site adds. It has no components that query (an agent building a page for people to read is not
+ * offered a PivotTable, and a data agent is not offered a Hero), but it can state figures: `Stat`, `Table` and
+ * `BarList` draw numbers written in the page.
  */
 export const siteCatalog = extendCatalog(basicsCatalog, {
   id: "urn:surfaces:catalog:site:v1",
   title: "Surfaces site",
-  description: "Pages for people to read: landing pages, docs and posts. The basic components, plus heroes, sections, cards, devices, navigation, footers, media, quotes, callouts and posts.",
+  description: "Pages for people to read: landing pages, docs and posts. The basic components, plus heroes, sections, cards, devices, navigation, footers, media, quotes, callouts, posts, and figures stated in the page (a number, a small table, bars).",
   components: siteComponents,
 });

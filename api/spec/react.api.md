@@ -107,7 +107,7 @@ export function aimDrop(measure: DropMeasure, at: {
 }, was: DropTarget | undefined, across?: boolean): Shown;
 
 // @public
-export const analyticsMarkup: Markup<"ActionReceipt" | "AlertEditor" | "AlertList" | "AskCard" | "AskData" | "AskPointer" | "Badge" | "BulletGraph" | "Button" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "ColumnLineage" | "ColumnLineageView" | "ContextBuilder" | "Conversation" | "DataGrid" | "DataSearch" | "DatasetReview" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExpectationsPanel" | "Explorer" | "ExportButton" | "FileBrowser" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "IngestWizard" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Message" | "Metric" | "MetricTree" | "ModelDiagram" | "NodeGraph" | "NumberField" | "ObjectBrowser" | "ObjectDetail" | "PiiReview" | "PipelineGraph" | "PipelineQuality" | "PipelineView" | "PivotTable" | "PlanReview" | "Progress" | "QualityScorecard" | "QueryPlan" | "QueryResult" | "RecordForm" | "RelationshipGraph" | "ReportBuilder" | "Row" | "RowList" | "RunHistory" | "SchemaDiff" | "SectionHead" | "SemanticModelEditor" | "SideNav" | "Slider" | "SmallMultiples" | "SourceList" | "Sparkline" | "SqlEditor" | "SqlProposal" | "Stat" | "StepFlow" | "StreamMetrics" | "Table" | "Tabs" | "Text" | "TextField" | "ThemeSwitch" | "TreeTable" | "Workspace">;
+export const analyticsMarkup: Markup<"ActionReceipt" | "AlertEditor" | "AlertList" | "AskCard" | "AskData" | "AskPointer" | "Badge" | "BulletGraph" | "Button" | "Callout" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "ColumnLineage" | "ColumnLineageView" | "ContextBuilder" | "Conversation" | "DataGrid" | "DataSearch" | "DatasetReview" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExpectationsPanel" | "Explorer" | "ExportButton" | "Figure" | "FileBrowser" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "IngestWizard" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Message" | "Metric" | "MetricTree" | "ModelDiagram" | "NodeGraph" | "NumberField" | "ObjectBrowser" | "ObjectDetail" | "PiiReview" | "PipelineGraph" | "PipelineQuality" | "PipelineView" | "PivotTable" | "PlanReview" | "Progress" | "QualityScorecard" | "QueryPlan" | "QueryResult" | "RecordForm" | "RelationshipGraph" | "ReportBuilder" | "Row" | "RowList" | "RunHistory" | "SchemaDiff" | "SectionHead" | "SemanticModelEditor" | "SideNav" | "Slider" | "SmallMultiples" | "SourceList" | "Sparkline" | "SqlEditor" | "SqlProposal" | "Stat" | "StepFlow" | "StreamMetrics" | "Table" | "Tabs" | "Text" | "TextField" | "ThemeSwitch" | "TreeTable" | "Workspace">;
 
 // @public
 export const analyticsRenderers: Record<string, ComponentRenderer>;
@@ -611,6 +611,9 @@ export { OperationRunnerOptions }
 export { OperationRuns }
 
 export { OperationScope }
+
+// @public
+export const pagesRenderers: Record<string, ComponentRenderer>;
 
 // @public
 interface Pair {

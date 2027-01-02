@@ -451,6 +451,26 @@ export const axisNumberShort: (value: number) => string;
 export function bandMeasures(y: ChartMeasure[], band: ChartBand | undefined): ChartMeasure[];
 
 // @public
+export function BarList(input: BarListProps): JSX.Element;
+
+// @public
+export interface BarListItem {
+    label: string;
+    note?: string;
+    value: number;
+}
+
+// @public
+export interface BarListProps {
+    className?: string;
+    currency?: string;
+    format?: "number" | "compact" | "currency" | "percent";
+    highlight?: string;
+    items: BarListItem[];
+    label: string;
+}
+
+// @public
 export function barShare(bar: GridBar, raw: unknown, type?: DataType): number | undefined;
 
 // @public
@@ -702,6 +722,7 @@ export function Callout(input: CalloutProps): JSX.Element;
 export interface CalloutProps {
     children: ReactNode;
     className?: string;
+    figure?: ReactNode;
     title?: ReactNode;
     tone?: CalloutTone;
 }
@@ -3954,6 +3975,7 @@ export interface MetricProps extends DataMessages {
     notBefore?: string;
     percentile?: number;
     plain?: boolean;
+    size?: "lead";
     sourceId: string;
     sql: string;
     timeTravel?: TimeTravelInit;

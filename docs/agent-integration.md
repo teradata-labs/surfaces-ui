@@ -41,7 +41,7 @@ Nothing outside the catalog is drawn. There are no escape hatches: no raw HTML, 
 
 The library writes v1.0 only and still reads v0.9 and v0.9.1. A message, a saved page (`upgradePage`), a kept surface (`upgradeSurface`) or a saved conversation in the older form is turned into v1.0 on the way in (`upgradeMessage`), so an agent that has not moved and anything saved before the move keep working. What changes on the way: `{ "path" }` and `{ "call" }` become `{ "@path" }` and `{ "@call" }`; `accessibility` becomes `@accessibility`; `createSurface`'s `theme` and `expects` become the `surfaces_theme` and `surfaces_expects` extensions; an `updateDataModel` with no `value` becomes `value: null`. Sending `createSurface` again for a surface that exists is an error in v1.0; a v0.9 message still starts the surface over, as it did.
 
-Not taken up from v1.0 yet: functions called across the wire (`callRendererFunction`, `callAgentFunction`), several catalogs mixed in one surface (a component's `@catalogId` must name the surface's catalog), `allowedParents` and `allowedChildren`, `@checks`, and `@index`.
+Not taken up from v1.0 yet: functions called across the wire (`callRendererFunction`, `callAgentFunction`), several catalogs mixed in one surface by `@catalogId` (a component's must name the surface's catalog; to mix, give the surface a merged catalog such as `pagesCatalog`, or one of your own from `extendCatalog`), `allowedParents` and `allowedChildren`, `@checks`, and `@index`.
 
 ### Metadata
 

@@ -342,6 +342,7 @@ export function componentDocs(catalog: Catalog, names: readonly string[]): strin
 /** True when the catalog has the component: a rule about one it lacks is left out of the prompt. */
 const has = (catalog: Catalog, name: string) => Object.hasOwn(catalog.components, name);
 /** True when any component of the catalog takes the prop. */
+const componentTakes = (catalog: Catalog, name: string, prop: string) => Object.hasOwn(catalog.components[name]?.props ?? {}, prop);
 const takes = (catalog: Catalog, prop: string) => Object.values(catalog.components).some((definition) => Object.hasOwn(definition.props, prop));
 
 /** The surface the prompt ends on: a Column and a Text where the catalog has them, else its own first component. */
@@ -370,6 +371,9 @@ const measuresCalculate = (catalog: Catalog) => {
   return y !== undefined && JSON.stringify(jsonSchema(y as z.ZodType)).includes('"expression"');
 };
 
+/** The figure components that can be drawn large, as the prompt names them; empty when the catalog has none. */
+const leadFigure = (catalog: Catalog) => ["Metric", "Stat"].filter((name) => componentTakes(catalog, name, "size")).map((name) => `\`${name}\``).join(" or ");
+
 const choices = (values: readonly string[]) => values.map((value) => `"${value}"`).join(", ");
 
 /**
@@ -389,6 +393,21 @@ function lookSection(catalog: Catalog): string[] {
     `- **Open the page with a \`Masthead\` and each part of it with a \`SectionHead\`**, a dashboard as much as a report${has(catalog, "Hero") && has(catalog, "Section") ? ". A page that introduces or sells something opens with a \`Hero\` and sets its parts in \`Section\`s instead, and takes the theme the same way" : ""}${has(catalog, "Footer") ? ". A page people arrive at from outside ends with a \`Footer\`: where to go next, and a note" : ""}. The title says what the page found or is for ("Orders held through the autumn"), not the name of its data ("Retail orders"). A section's heading says what its charts are about, and its caption how to read them.`,
     ...(has(catalog, "FilterSelect") ? ['- **Let a filter show its choices.** A `FilterSelect` with up to six choices is a bar with `display: "segmented"`, and one that takes several is chips with `multiple`; a dropdown is for a long list.'] : []),
     ...(has(catalog, "Card") ? ["- **A `Card` sets one thing apart.** Do not put every figure and chart in one: when everything is boxed, nothing stands out. Let a section's heading and the space around it do the grouping."] : []),
+    ...(has(catalog, "Callout") || leadFigure(catalog)
+      ? [
+          `- **Lead with the one finding.** Near the top, before the detail, set the number the page is about where it cannot be missed${has(catalog, "Callout") ? ': a `Callout` with its `figure` and a sentence saying what it means' : ""}${leadFigure(catalog) ? `${has(catalog, "Callout") ? ", or" : ":"} a ${leadFigure(catalog)} with \`size: "lead"\`` : ""}. One or two on a page; the rest of the figures stay their ordinary size.`,
+        ]
+      : []),
+    ...(has(catalog, "BarList")
+      ? ["- **A page that argues from numbers shows them.** Where the text compares amounts (causes, plans, regions), draw them as a `BarList` with the one that matters highlighted, in place of a row of cards each holding a number."]
+      : []),
+    ...(componentTakes(catalog, "Grid", "widths")
+      ? ["- **Not every row is equal halves.** Give the chart that carries the argument the wider column and set the figures or a note beside it: a `Grid` with `widths: [2, 1]`. A question list, or cards, in two columns where the page is wide."]
+      : []),
+    ...(has(catalog, "Figure")
+      ? ["- **In a report, a chart or table sits in a `Figure`**, with a caption that says what to see in it and the source of its numbers. The text can then point at it by number."]
+      : []),
+    "- **Say a number once.** The figure a page leads with is not repeated in the row of figures under it.",
     "- **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.",
     "",
   ];

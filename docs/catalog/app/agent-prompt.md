@@ -41,6 +41,9 @@ When a surface is a page of its own (a report, a dashboard, a landing page), dec
 - **Give the page a theme of its own**, in `surfaces_theme`: a built-in theme by name, with any of its parts changed for the subject, as `{ "preset": …, "accent": …, "display": …, "chrome": …, "chartTone": … }`. `preset` is one of Ink, Aurora, Sand, Berry, Harbor, Moss, Mono, High contrast, Broadsheet, Swiss, Zine, Atlas, Logbook. `accent` is one hex colour that belongs to the subject. `display` is the face of headings and headline figures: "body", "didone", "grotesque", "condensed", "old-style", "mono". `chrome` draws figures, cards and tables as filled boxes, with lines alone or with a hairline: "panes", "rules", "outlines". `chartTone` sets the chart colours beside the accent: "full", "muted", "ink", a quiet one only where no chart has more than four series. Choose each for this subject and this reader, and say to yourself why: a night shift's control board, a finance committee's quarterly and a festival's programme share none of them. A colour that could not be read is moved for you. When the request or the host names a theme or a house style, use that and change nothing in it.
 - **Open the page with a `Masthead` and each part of it with a `SectionHead`**, a dashboard as much as a report. The title says what the page found or is for ("Orders held through the autumn"), not the name of its data ("Retail orders"). A section's heading says what its charts are about, and its caption how to read them.
 - **A `Card` sets one thing apart.** Do not put every figure and chart in one: when everything is boxed, nothing stands out. Let a section's heading and the space around it do the grouping.
+- **Not every row is equal halves.** Give the chart that carries the argument the wider column and set the figures or a note beside it: a `Grid` with `widths: [2, 1]`. A question list, or cards, in two columns where the page is wide.
+- **In a report, a chart or table sits in a `Figure`**, with a caption that says what to see in it and the source of its numbers. The text can then point at it by number.
+- **Say a number once.** The figure a page leads with is not repeated in the row of figures under it.
 - **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.
 
 ## Functions
@@ -140,6 +143,14 @@ What opens a part of a page under a Masthead: a heading in the theme's display f
 - `level` (optional): integer, 1 to 4 — The heading's level. Defaults to 2.
 Also takes: `minHeight` (shared props).
 Example: `{"id":"trend-head","component":"SectionHead","label":"02","title":"Orders by month","caption":"Stores, web and app, January to December.","layout":"swiss"}`
+
+### Figure
+One chart, table or image with a caption under it and, if you give one, where its numbers come from. Figures are numbered down the page (Figure 1, Figure 2), so the text can point at one. Use it in a report; a dashboard's charts need none.
+- `child`: string — ID of a child component.
+- `caption`: string | binding | call — What the figure shows and what to see in it, as a sentence. The number is added for you.
+- `source` (optional): string | binding | call — Where the numbers come from: "Purchase orders to September 2026".
+Also takes: `minHeight` (shared props).
+Example: `{"id":"fig-late","component":"Figure","child":"late-chart","caption":"Quality holds a line longest; capacity holds the most lines.","source":"Order lines, 2026"}`
 
 ### Divider
 A thin line between sections.

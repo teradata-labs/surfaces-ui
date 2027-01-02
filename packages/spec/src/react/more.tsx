@@ -811,6 +811,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       format={(text(props.format) || undefined) as MetricProps["format"]}
       currency={text(props.currency) || undefined}
       plain={props.plain === true}
+      size={props.size === "lead" ? "lead" : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
       onError={queryFailed(props)}

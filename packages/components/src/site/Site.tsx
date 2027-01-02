@@ -437,15 +437,18 @@ export interface CalloutProps {
   tone?: CalloutTone;
   /** Its heading. Without one, the tone's name ("Note") is the heading, so the kind is never told by colour alone. */
   title?: ReactNode;
+  /** One number the note is about, drawn large above its text: "$115 million". */
+  figure?: ReactNode;
   children: ReactNode;
   className?: string;
 }
 
 /** A note set apart from the text around it: a note, a tip or a warning. */
-export function Callout({ tone = "note", title, children, className }: CalloutProps) {
+export function Callout({ tone = "note", title, figure, children, className }: CalloutProps) {
   return (
     <aside className={["sf-site-callout", className].filter(Boolean).join(" ")} data-tone={tone} aria-label={typeof title === "string" ? title : TONE_NAME[tone]}>
       <p className="sf-site-callout-title">{title ?? TONE_NAME[tone]}</p>
+      {figure !== undefined && <p className="sf-site-callout-figure">{figure}</p>}
       <div className="sf-site-callout-body">{children}</div>
     </aside>
   );

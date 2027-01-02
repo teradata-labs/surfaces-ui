@@ -2,7 +2,7 @@
 // cannot drift from what the renderer accepts. Run after building @surfaces-ui/spec.
 import fs from "node:fs";
 import path from "node:path";
-import { RECORD_COMPONENT_NAMES, SITE_COMPONENT_NAMES, analyticsCatalog, appCatalog, basicsCatalog, catalogDocs, catalogJson, catalogPrompt, corePageAnalyticsComponents, pageAnalyticsComponents, patternDocs, siteCatalog } from "../packages/spec/dist/index.js";
+import { RECORD_COMPONENT_NAMES, SITE_COMPONENT_NAMES, analyticsCatalog, appCatalog, basicsCatalog, catalogDocs, catalogJson, catalogPrompt, corePageAnalyticsComponents, pageAnalyticsComponents, landingPageComponents, pagesCatalog, patternDocs, siteCatalog } from "../packages/spec/dist/index.js";
 
 const out = path.resolve("docs/catalog");
 fs.rmSync(out, { recursive: true, force: true });
@@ -73,6 +73,11 @@ for (const name of SITE_COMPONENT_NAMES) fs.writeFileSync(path.join(siteOut, "co
 fs.writeFileSync(path.join(siteOut, "catalog.json"), `${JSON.stringify(catalogJson(siteCatalog), null, 2)}\n`);
 fs.writeFileSync(path.join(siteOut, "agent-prompt.md"), catalogPrompt(siteCatalog));
 fs.writeFileSync(path.join(siteOut, "page-prompt.md"), catalogPrompt(siteCatalog, { events: [] }));
+// The pages catalog (site and analytics together): what a landing page uses in full, the rest by one line.
+const pagesOut = path.join(out, "pages");
+fs.mkdirSync(pagesOut, { recursive: true });
+fs.writeFileSync(path.join(pagesOut, "catalog.json"), `${JSON.stringify(catalogJson(pagesCatalog), null, 2)}\n`);
+fs.writeFileSync(path.join(pagesOut, "agent-prompt.md"), catalogPrompt(pagesCatalog, { components: landingPageComponents }));
 fs.writeFileSync(
   path.join(siteOut, "README.md"),
   [

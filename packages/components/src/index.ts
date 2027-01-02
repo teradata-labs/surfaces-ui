@@ -51,6 +51,7 @@ export * from "./pipeline/Quality.js";
 export * from "./chart/advice.js";
 export * from "./chart/Sparkline.js";
 export * from "./chart/BulletGraph.js";
+export * from "./chart/BarList.js";
 export * from "./metric/useMeasure.js";
 export * from "./review/PlanReview.js";
 export * from "./review/PiiReview.js";

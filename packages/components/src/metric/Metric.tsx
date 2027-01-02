@@ -34,6 +34,8 @@ export interface MetricProps extends DataMessages {
   compare?: MetricCompare;
   /** Draws the label and the number alone, with no card around them, for a page that lays its own figures out. */
   plain?: boolean;
+  /** `lead` draws the number large: the one figure a page leads with. */
+  size?: "lead";
   dataSource?: DataSource;
   className?: string;
 }
@@ -120,7 +122,7 @@ export function Metric(props: MetricProps) {
   }, [dataSource, key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} data-plain={props.plain ? "" : undefined} aria-busy={state.loading}>
+    <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} data-plain={props.plain ? "" : undefined} data-size={props.size} aria-busy={state.loading}>
       <span className="sf-a2-stat-label">{label}</span>
       {state.error ? (
         <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={() => setAttempt((n) => n + 1)} compact />

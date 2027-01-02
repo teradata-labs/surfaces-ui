@@ -2276,6 +2276,7 @@ select.sf-input:disabled {
 /* ---- Agent-generated surfaces (A2UI) ---- */
 
 .sf-surface {
+  /* Figures are numbered down one surface. */
   min-width: 0;
   color: var(--sf-color-text);
   font-family: var(--sf-font);
@@ -17278,9 +17279,10 @@ button.sf-profile-value:focus-visible {
 .sf-masthead[data-layout="swiss"] .sf-masthead-title {
   padding-block-end: var(--sf-space-3);
   border-block-end: var(--sf-space-2) solid var(--sf-color-text);
-  font-size: clamp(3rem, 14cqi, 9rem);
+  /* Large, and still one step above the section heads rather than four: at twice this it filled the first screen. */
+  font-size: clamp(2.5rem, 7cqi, 5rem);
   letter-spacing: -0.04em;
-  line-height: 0.9;
+  line-height: 0.95;
 }
 
 .sf-masthead[data-layout="swiss"] .sf-masthead-kicker,
@@ -17300,7 +17302,8 @@ button.sf-profile-value:focus-visible {
 .sf-section-head[data-layout="swiss"] .sf-section-head-label {
   display: block;
   color: var(--sf-color-text);
-  font-size: clamp(2.5rem, 8cqi, 5rem);
+  /* A numeral marks a section; it is not louder than the figures under it. */
+  font-size: clamp(1.5rem, 4cqi, 2.25rem);
   letter-spacing: -0.04em;
   line-height: 1;
 }
@@ -17559,4 +17562,153 @@ button.sf-profile-value:focus-visible {
 /* A failed table has nothing to count, so no footer: the failure in its body says it. */
 .sf-grid[data-failed] > .sf-grid-footer {
   display: none;
+}
+
+/*
+ * BarList: bars over numbers the page has, as a table. The label and the number take what they need and the bar
+ * the rest; in a narrow container the bar goes under the label.
+ */
+.sf-barlist {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--sf-font-data, inherit);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-barlist-caption {
+  padding-block-end: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  text-align: start;
+}
+
+.sf-barlist-row > * {
+  padding-block: var(--sf-space-1);
+  vertical-align: middle;
+}
+
+.sf-barlist-label {
+  padding-inline-end: var(--sf-space-3);
+  font-weight: var(--sf-font-weight-regular, 400);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.sf-barlist-track {
+  inline-size: 100%;
+}
+
+.sf-barlist-bar {
+  display: block;
+  block-size: var(--sf-space-4);
+  min-inline-size: 1px;
+  background: var(--sf-series-1, var(--sf-color-accent));
+}
+
+.sf-barlist[data-highlight] .sf-barlist-bar {
+  background: var(--sf-color-fill-3);
+}
+
+.sf-barlist[data-highlight] [data-on] .sf-barlist-bar {
+  background: var(--sf-series-1, var(--sf-color-accent));
+}
+
+.sf-barlist[data-highlight] [data-on] :is(.sf-barlist-label, .sf-barlist-value) {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-barlist-value {
+  padding-inline-start: var(--sf-space-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.sf-barlist-note {
+  color: var(--sf-color-muted);
+}
+
+/* A figure with a number and a line under it. The renderer writes the number: a CSS counter restarts inside every
+   container query region (they contain style), so it cannot count across a page. */
+.sf-figure {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+}
+
+.sf-figure-caption {
+  color: var(--sf-color-muted);
+  font-family: var(--sf-font-data, inherit);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-figure-number {
+  color: var(--sf-color-text);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-figure-source {
+  display: block;
+  margin-block-start: var(--sf-space-half);
+  font-size: var(--sf-font-size-xs, var(--sf-font-size-sm));
+}
+
+/* A headline figure: the one number a page leads with. */
+.sf-a2-stat[data-size="lead"] {
+  --sf-figure-size: clamp(var(--sf-font-size-large-title), 8cqi, calc(var(--sf-font-size-large-title) * 1.75));
+}
+
+.sf-site-callout-figure {
+  margin: 0;
+  font-family: var(--sf-figure-font, var(--sf-font-display, inherit));
+  font-size: clamp(var(--sf-font-size-large-title), 8cqi, calc(var(--sf-font-size-large-title) * 1.75));
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* What a blind design review marked catalog pages down for, fixed where the library owns the layout. */
+
+/* Sections of a page are told apart: a rule and room between one and the next. */
+.sf-site-section + .sf-site-section,
+.sf-site-hero + .sf-site-section {
+  margin-block-start: var(--sf-space-6);
+  padding-block-start: var(--sf-space-8);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+/* A row of figures stays together at the start of the row: spread over a wide page, each sat alone in a gap.
+   Figures of different sizes share a baseline, so a lead figure and its neighbours read as one row. */
+.sf-a2-grid:not([data-widths]):has(> .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) {
+  grid-template-columns: repeat(var(--sf-grid-columns, 2), minmax(0, 15rem));
+  justify-content: start;
+  align-items: end;
+  gap: var(--sf-space-4) var(--sf-space-8);
+}
+
+.sf-a2-grid:not([data-widths]):has(> .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat[data-plain] {
+  padding-block-start: var(--sf-space-2);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+/* Prose keeps a measure a person can read, however wide the page. */
+.sf-surface .sf-markdown > :is(p, ul, ol, blockquote),
+.sf-surface .sf-a2-text:is([data-variant="body"], [data-variant="caption"], :not([data-variant])) {
+  max-inline-size: 75ch;
+}
+
+/* A footer with one list of links sets them in a line, not a column down an empty page. */
+.sf-site-footer-groups:has(> .sf-site-footer-group:only-child) ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1) var(--sf-space-6);
+}
+
+@media (max-width: 720px) {
+  .sf-a2-grid:not([data-widths]):has(> .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sf-site-footer-groups:has(> .sf-site-footer-group:only-child) {
+  grid-template-columns: minmax(0, 1fr);
 }

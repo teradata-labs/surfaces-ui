@@ -7,6 +7,7 @@ export * from "./basics.js";
 export * from "./records.js";
 export * from "./forms.js";
 export * from "./site.js";
+export * from "./pages.js";
 export * from "./agent-prompt.js";
 export * from "./kind.js";
 export * from "./arrange.js";

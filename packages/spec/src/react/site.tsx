@@ -1,9 +1,9 @@
-import { Callout, DeviceFrame, FeatureGrid, Footer, Hero, Markdown, Media, type MediaRatio, NavBar, PostCard, PostList, PromptReveal, Quote, Section, Showcase } from "@surfaces-ui/components";
+import { BarList, type BarListItem, type BarListProps, DeviceFrame, FeatureGrid, Footer, Hero, Media, type MediaRatio, NavBar, PostCard, PostList, PromptReveal, Quote, Section, Showcase } from "@surfaces-ui/components";
 import { type ReactNode, createContext, useContext } from "react";
 import { safeUrl } from "@surfaces-ui/document";
 import { siteLink } from "../site.js";
 import type { ComponentRenderer } from "./Surface.js";
-import { basicsRenderers } from "./renderers.js";
+import { analyticsRenderers, basicsRenderers } from "./renderers.js";
 
 const text = (value: unknown): string => (value == null || typeof value === "object" ? "" : String(value));
 const optional = (value: unknown): string | undefined => text(value) || undefined;
@@ -149,10 +149,16 @@ export const siteComponentRenderers: Record<string, ComponentRenderer> = {
       {text(props.text)}
     </Quote>
   ),
-  Callout: ({ props }) => (
-    <Callout tone={props.tone === "tip" || props.tone === "warning" ? props.tone : "note"} title={optional(props.title)}>
-      <Markdown text={text(props.text)} />
-    </Callout>
+  Callout: analyticsRenderers.Callout!,
+  Stat: analyticsRenderers.Stat!,
+  Table: analyticsRenderers.Table!,
+  BarList: ({ props }) => (
+    <BarList
+      label={text(props.label)}
+      items={Array.isArray(props.items) ? (props.items as BarListItem[]) : []}
+      format={props.format as BarListProps["format"]}
+      highlight={optional(props.highlight)}
+    />
   ),
   PostCard: ({ props, component, dispatch }) => (
     <PostCard
@@ -178,3 +184,6 @@ export const siteComponentRenderers: Record<string, ComponentRenderer> = {
 
 /** Everything the site catalog draws: the basics and the components a site adds. */
 export const siteRenderers: Record<string, ComponentRenderer> = { ...basicsRenderers, ...siteComponentRenderers };
+
+/** Renderers for `pagesCatalog`: the analytics catalog's and the site's together. */
+export const pagesRenderers: Record<string, ComponentRenderer> = { ...analyticsRenderers, ...siteComponentRenderers };

@@ -37,6 +37,11 @@ When a surface is a page of its own (a report, a dashboard, a landing page), dec
 - **Give the page a theme of its own**, in `surfaces_theme`: a built-in theme by name, with any of its parts changed for the subject, as `{ "preset": …, "accent": …, "display": …, "chrome": …, "chartTone": … }`. `preset` is one of Ink, Aurora, Sand, Berry, Harbor, Moss, Mono, High contrast, Broadsheet, Swiss, Zine, Atlas, Logbook. `accent` is one hex colour that belongs to the subject. `display` is the face of headings and headline figures: "body", "didone", "grotesque", "condensed", "old-style", "mono". `chrome` draws figures, cards and tables as filled boxes, with lines alone or with a hairline: "panes", "rules", "outlines". `chartTone` sets the chart colours beside the accent: "full", "muted", "ink", a quiet one only where no chart has more than four series. Choose each for this subject and this reader, and say to yourself why: a night shift's control board, a finance committee's quarterly and a festival's programme share none of them. A colour that could not be read is moved for you. When the request or the host names a theme or a house style, use that and change nothing in it.
 - **Open the page with a `Masthead` and each part of it with a `SectionHead`**, a dashboard as much as a report. A page that introduces or sells something opens with a `Hero` and sets its parts in `Section`s instead, and takes the theme the same way. A page people arrive at from outside ends with a `Footer`: where to go next, and a note. The title says what the page found or is for ("Orders held through the autumn"), not the name of its data ("Retail orders"). A section's heading says what its charts are about, and its caption how to read them.
 - **A `Card` sets one thing apart.** Do not put every figure and chart in one: when everything is boxed, nothing stands out. Let a section's heading and the space around it do the grouping.
+- **Lead with the one finding.** Near the top, before the detail, set the number the page is about where it cannot be missed: a `Callout` with its `figure` and a sentence saying what it means, or a `Stat` with `size: "lead"`. One or two on a page; the rest of the figures stay their ordinary size.
+- **A page that argues from numbers shows them.** Where the text compares amounts (causes, plans, regions), draw them as a `BarList` with the one that matters highlighted, in place of a row of cards each holding a number.
+- **Not every row is equal halves.** Give the chart that carries the argument the wider column and set the figures or a note beside it: a `Grid` with `widths: [2, 1]`. A question list, or cards, in two columns where the page is wide.
+- **In a report, a chart or table sits in a `Figure`**, with a caption that says what to see in it and the source of its numbers. The text can then point at it by number.
+- **Say a number once.** The figure a page leads with is not repeated in the row of figures under it.
 - **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.
 
 ## Functions
@@ -138,6 +143,14 @@ What opens a part of a page under a Masthead: a heading in the theme's display f
 - `level` (optional): integer, 1 to 4 — The heading's level. Defaults to 2.
 Also takes: `minHeight` (shared props).
 Example: `{"id":"trend-head","component":"SectionHead","label":"02","title":"Orders by month","caption":"Stores, web and app, January to December.","layout":"swiss"}`
+
+### Figure
+One chart, table or image with a caption under it and, if you give one, where its numbers come from. Figures are numbered down the page (Figure 1, Figure 2), so the text can point at one. Use it in a report; a dashboard's charts need none.
+- `child`: string — ID of a child component.
+- `caption`: string | binding | call — What the figure shows and what to see in it, as a sentence. The number is added for you.
+- `source` (optional): string | binding | call — Where the numbers come from: "Purchase orders to September 2026".
+Also takes: `minHeight` (shared props).
+Example: `{"id":"fig-late","component":"Figure","child":"late-chart","caption":"Quality holds a line longest; capacity holds the most lines.","source":"Order lines, 2026"}`
 
 ### Divider
 A thin line between sections.
@@ -383,12 +396,41 @@ Also takes: `minHeight` (shared props).
 Example: `{"id":"quote","component":"Quote","text":"The dashboard was there before I finished my coffee.","cite":"An analyst"}`
 
 ### Callout
-A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown.
+A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown. With `figure` it is the one finding a page leads with: the number large, and a sentence saying what it means.
 - `tone` (optional): "note" | "tip" | "warning"
 - `title` (optional): string | binding | call
+- `figure` (optional): string | binding | call — One number the note is about, drawn large: "$115 million", "51%".
 - `text`: string | binding | call
 Also takes: `minHeight` (shared props).
 Example: `{"id":"careful","component":"Callout","tone":"warning","text":"A full refresh **rebuilds every table**. Run it outside working hours."}`
+
+### Stat
+One headline number with a label, and optionally how it changed.
+- `label`: string | binding | call
+- `value`: string | binding | call | number | binding | call
+- `delta` (optional): string | binding | call — Change text, e.g. "+5.4% vs last quarter".
+- `tone` (optional): "neutral" | "positive" | "negative" | "warning" — Colour of the change text.
+- `size` (optional): "lead" — `lead` draws the number large: the one figure a page or a section leads with. Use it once or twice on a page, never on a whole row.
+- `plain` (optional): boolean — Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.
+Also takes: `minHeight` (shared props).
+Example: `{"id":"revenue","component":"Stat","label":"Revenue","value":{"@path":"/revenue"},"delta":"+5.4% vs last quarter","tone":"positive"}`
+
+### Table
+A small table of values you already have (at most 100 rows). For query results use DataGrid, which pages in the database.
+- `columns`: array of string
+- `rows`: array of array
+- `caption` (optional): string
+Also takes: `minHeight` (shared props).
+Example: `{"id":"top","component":"Table","columns":["Region","Revenue"],"rows":[["Europe",1200],["Asia Pacific",950]],"caption":"Top regions"}`
+
+### BarList
+Horizontal bars over numbers you already have, each with its label and its number written out: five causes and their days, three plans and their prices. Largest first unless the order means something. This catalog has no query behind it, so this is its chart; give it the numbers themselves.
+- `label`: string — What the bars measure, as the caption: "Average days late, by cause".
+- `items`: array of { label: string, value: number, note?: string }
+- `format` (optional): "number" | "compact" | "currency" | "percent"
+- `highlight` (optional): string — The label of the one bar to draw in the accent; the rest are drawn quietly.
+Also takes: `minHeight` (shared props).
+Example: `{"id":"causes","component":"BarList","label":"Average days late, by cause","items":[{"label":"Quality","value":48.6,"note":"109 lines"},{"label":"Customs","value":31},{"label":"Logistics","value":11.6}],"highlight":"Quality"}`
 
 ### PostCard
 One post: its title (a link with `href`, otherwise it sends `open` with its `id`), date, a line of it and its tags.

@@ -2,8 +2,8 @@ import { connectDataSource } from "@surfaces-ui/client-connect";
 import { DataSourceProvider, ThemeProvider } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import "./viewer.css";
-import { type Surface, analyticsCatalog, siteCatalog } from "@surfaces-ui/spec";
-import { SurfaceView, analyticsRenderers, siteRenderers } from "@surfaces-ui/spec/react";
+import { type Surface, analyticsCatalog, pagesCatalog, siteCatalog } from "@surfaces-ui/spec";
+import { SurfaceView, analyticsRenderers, pagesRenderers, siteRenderers } from "@surfaces-ui/spec/react";
 import { createRoot } from "react-dom/client";
 
 /**
@@ -14,6 +14,7 @@ import { createRoot } from "react-dom/client";
  */
 const query = new URLSearchParams(window.location.search);
 const site = query.get("catalog") === "site";
+const pages = site && query.get("pages") === "1";
 const data = connectDataSource({ baseUrl: query.get("server") ?? "http://127.0.0.1:5230" });
 const response = await fetch(`/bench-doc/${encodeURIComponent(query.get("doc") ?? "")}.json`);
 const surface = (await response.json()) as Surface;
@@ -32,7 +33,7 @@ if (theme.layout === "landing") root.setAttribute("data-bleed", "");
 createRoot(root).render(
   <ThemeProvider storage={null} initialMode="light">
     <DataSourceProvider dataSource={data}>
-      <SurfaceView surface={surface} catalog={site ? siteCatalog : analyticsCatalog} renderers={site ? siteRenderers : analyticsRenderers} />
+      <SurfaceView surface={surface} catalog={pages ? pagesCatalog : site ? siteCatalog : analyticsCatalog} renderers={pages ? pagesRenderers : site ? siteRenderers : analyticsRenderers} />
     </DataSourceProvider>
   </ThemeProvider>,
 );
