@@ -438,7 +438,12 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
             options.events.length === 0
               ? "This page is drawn once and nobody receives its events: a control that only sends an event would do nothing when pressed, and is refused."
               : `The only events received here are ${options.events.map((name) => `"${name}"`).join(", ")}; a control that sends any other would do nothing when pressed, and is refused.`
-          } Keep the control and give it a function in the event's place (see Functions): \`setValue\` for what the page itself shows (the next step of a form, a choice, a confirmation), or one that goes somewhere for a call to action.`,
+          } Keep the control and give it a function in the event's place (see Functions): \`setValue\` for what the page itself shows (the next step of a form, a choice, a confirmation), ${
+            // `navigate` sends the event `navigate` outside an app's shell: where nobody receives that, going to a route does nothing either.
+            options.events.includes("navigate") || !described.some(([name]) => name === "navigate")
+              ? "or one that goes somewhere for a call to action."
+              : `or ${described.some(([name]) => name === "openUrl") ? "`openUrl` with a web address the request gives" : "one that opens a web address the request gives"} for a call to action. \`navigate\` asks an app or a site for a route and this page is in neither, so it is refused as well: with no address to open, leave the control out and say in words what to do.`
+          }`,
         ]),
     "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
     "- A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.",

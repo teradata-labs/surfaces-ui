@@ -100,6 +100,26 @@ describe("page documents", () => {
     expect(unheardEvents(pressed.components).map((issue) => issue.path)).toEqual(["/open/action"]);
   });
 
+  it("report a control that goes to a route where there is no app to go there", () => {
+    const join: PageDocument = {
+      ...page,
+      components: [
+        { id: "root", component: "Stack", children: ["join", "docs"] },
+        { id: "join", component: "Press", label: "Join", action: { functionCall: { "@call": "navigate", args: { to: "/join" } } } },
+        { id: "docs", component: "Press", label: "Read more", action: { functionCall: { "@call": "openUrl", args: { url: "https://example.com/docs" } } } },
+      ],
+    };
+    // In a chat, an app or a site something goes there: nothing is said unless the host says what it receives.
+    expect(validatePage(join, catalog)).toEqual([]);
+    // A page alone: `navigate` only sends the event "navigate", so the button would do nothing. A web link still works.
+    const issues = validatePage(join, catalog, { events: [] });
+    expect(issues.map((issue) => issue.path)).toEqual(["/join/action/functionCall"]);
+    expect(issues[0]!.message).toMatch(/Nothing goes to "\/join" here/);
+    expect(issues[0]!.message).toMatch(/openUrl/);
+    // A host that goes somewhere on the event says so.
+    expect(validatePage(join, catalog, { events: ["navigate"] })).toEqual([]);
+  });
+
   it("validate, draw and go out as one createSurface", () => {
     expect(validatePage(page, catalog)).toEqual([]);
     expect(pageSurface(page).components.root).toMatchObject({ component: "Stack" });

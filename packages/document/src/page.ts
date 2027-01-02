@@ -121,10 +121,22 @@ function eventsIn(value: unknown, at: string): { name: string; at: string }[] {
   return [...here, ...Object.entries(value).flatMap(([key, inner]) => (key === "@metadata" ? [] : eventsIn(inner, `${at}/${key}`)))];
 }
 
+/** Every call of `navigate` in a value, with where it is and where it goes (a binding's route is not read). */
+function navigatesIn(value: unknown, at: string): { to: string; at: string }[] {
+  if (Array.isArray(value)) return value.flatMap((inner, index) => navigatesIn(inner, `${at}/${index}`));
+  if (value === null || typeof value !== "object") return [];
+  const call = value as { "@call"?: unknown; args?: { to?: unknown } };
+  const here = call["@call"] === "navigate" ? [{ to: typeof call.args?.to === "string" ? call.args.to : "", at }] : [];
+  return [...here, ...Object.entries(value).flatMap(([key, inner]) => (key === "@metadata" ? [] : navigatesIn(inner, `${at}/${key}`)))];
+}
+
 /**
  * Controls that send an event nobody receives: pressing one would do nothing. For a host that draws components with no
  * agent listening (a saved page, a page a model wrote once), or with only some events handled. `validatePage` runs it
  * when given `events`; a host that checks A2UI messages itself calls it on a message's components.
+ *
+ * `navigate` is one of them: outside an app's shell it sends the event `navigate` and nothing else, so a button that
+ * goes to "/join" on a page with no routes does nothing either. A host that goes somewhere on it lists `navigate`.
  */
 export function unheardEvents(components: readonly SurfaceComponent[], heard: readonly string[] = []): ValidationIssue[] {
   const known = heard.length > 0 ? ` The events received here are ${heard.map((name) => `"${name}"`).join(", ")}.` : "";
@@ -135,6 +147,15 @@ export function unheardEvents(components: readonly SurfaceComponent[], heard: re
         path: event.at,
         message: `Nothing receives the event "${event.name}" here, so this control would do nothing when pressed.${known} To change what the page shows, run a function in its place: { "functionCall": { "@call": "setValue", "args": { "path": "/selected", "value": … } } }, and bind what should change to that path.`,
       })),
+  ).concat(
+    heard.includes("navigate")
+      ? []
+      : components.flatMap((component) =>
+          navigatesIn(component, `/${component.id}`).map((call) => ({
+            path: call.at,
+            message: `Nothing goes to ${call.to ? `"${call.to}"` : "another route"} here: \`navigate\` asks an app or a site for one of its routes and this page is in neither, so this control would do nothing when pressed.${known} Where the request gives a web address, open it in its place: { "functionCall": { "@call": "openUrl", "args": { "url": "https://…" } } }. Where it gives none, leave the control out and say in words what to do.`,
+          })),
+        ),
   );
 }
 
