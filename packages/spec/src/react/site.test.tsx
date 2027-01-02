@@ -168,7 +168,11 @@ describe("page furniture", () => {
 describe("figures on a site page", () => {
   it("states numbers with no query: a lead figure, bars in a numbered figure, and a finding set apart", () => {
     const { container, onProblem } = draw([
-      { id: "root", component: "Column", children: ["lead", "fig", "finding"] },
+      { id: "root", component: "Column", children: ["lead", "fig", "row", "finding"] },
+      // The second figure sits inside a grid, which is a container of its own: its number still follows the first.
+      { id: "row", component: "Grid", columns: 2, children: ["fig2"] },
+      { id: "fig2", component: "Figure", child: "note", caption: "A second." },
+      { id: "note", component: "Text", text: "Rows" },
       { id: "lead", component: "Stat", label: "Order lines late", value: "453", size: "lead", plain: true },
       { id: "fig", component: "Figure", child: "bars", caption: "Quality holds a line longest.", source: "Order lines, 2026" },
       { id: "bars", component: "BarList", label: "Average days late, by cause", items: [{ label: "Quality", value: 48.6 }, { label: "Customs", value: 31 }], highlight: "Quality" },
@@ -177,7 +181,8 @@ describe("figures on a site page", () => {
     expect(onProblem).not.toHaveBeenCalled();
     expect(container.querySelector('.sf-a2-stat[data-size="lead"]')).toBeTruthy();
     expect(screen.getByRole("table", { name: "Average days late, by cause" })).toBeTruthy();
-    expect(container.querySelector("figure.sf-figure figcaption")?.textContent).toBe("Quality holds a line longest.Source: Order lines, 2026");
+    expect(container.querySelector("figure.sf-figure figcaption")?.textContent).toBe("Figure 1. Quality holds a line longest.Source: Order lines, 2026");
+    expect(container.querySelectorAll("figure.sf-figure figcaption")[1]?.textContent).toBe("Figure 2. A second.");
     expect(container.querySelector(".sf-site-callout-figure")?.textContent).toBe("$115 million");
   });
 

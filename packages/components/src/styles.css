@@ -2277,7 +2277,6 @@ select.sf-input:disabled {
 
 .sf-surface {
   /* Figures are numbered down one surface. */
-  counter-reset: sf-figure;
   min-width: 0;
   color: var(--sf-color-text);
   font-family: var(--sf-font);
@@ -17626,12 +17625,12 @@ button.sf-profile-value:focus-visible {
   color: var(--sf-color-muted);
 }
 
-/* A figure with a number and a line under it: the number counts across the page. */
+/* A figure with a number and a line under it. The renderer writes the number: a CSS counter restarts inside every
+   container query region (they contain style), so it cannot count across a page. */
 .sf-figure {
   display: grid;
   gap: var(--sf-space-2);
   margin: 0;
-  counter-increment: sf-figure;
 }
 
 .sf-figure-caption {
@@ -17640,8 +17639,7 @@ button.sf-profile-value:focus-visible {
   font-size: var(--sf-font-size-sm);
 }
 
-.sf-figure-caption::before {
-  content: "Figure " counter(sf-figure) ". ";
+.sf-figure-number {
   color: var(--sf-color-text);
   font-weight: var(--sf-font-weight-semibold);
 }

@@ -17,7 +17,7 @@ import {
   SectionHead,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
-import { type CSSProperties, type ReactNode, createElement, isValidElement, useEffect, useId, useState, useContext, useRef } from "react";
+import { type CSSProperties, type ReactNode, createElement, isValidElement, useEffect, useId, useState, useContext, useLayoutEffect, useRef } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
@@ -235,6 +235,31 @@ const furnitureLayout = (value: unknown) => FURNITURE_LAYOUTS.find((layout) => l
 const headingLevel = (value: unknown, otherwise: 1 | 2): 1 | 2 | 3 | 4 => (value === 1 || value === 2 || value === 3 || value === 4 ? value : otherwise);
 
 /** React implementations of the analytics catalog. Data components need a DataSourceProvider above the surface. */
+/**
+ * A figure whose number is its place among the figures of its surface. Counted in the page, not with a CSS counter:
+ * a container query region contains style, so a counter starts again inside every one and two figures read "Figure 1".
+ */
+function NumberedFigure({ caption, source, children }: { caption: string; source?: string; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const [number, setNumber] = useState<number>();
+  useLayoutEffect(() => {
+    const figure = ref.current;
+    const all = figure?.closest(".sf-surface")?.querySelectorAll(".sf-figure");
+    const place = figure && all ? Array.from(all).indexOf(figure) + 1 : 0;
+    setNumber(place > 0 ? place : undefined);
+  });
+  return (
+    <figure className="sf-figure" ref={ref}>
+      {children}
+      <figcaption className="sf-figure-caption">
+        <span className="sf-figure-number">Figure{number ? ` ${number}` : ""}. </span>
+        {caption}
+        {source != null && <span className="sf-figure-source">Source: {source}</span>}
+      </figcaption>
+    </figure>
+  );
+}
+
 export const analyticsRenderers: Record<string, ComponentRenderer> = {
   Text: ({ props }) => {
     const variant = text(props.variant) || "body";
@@ -288,13 +313,9 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
   ),
   Icon: renderIcon,
   Figure: ({ props, component, child }) => (
-    <figure className="sf-figure">
+    <NumberedFigure caption={text(props.caption)} source={props.source != null ? text(props.source) : undefined}>
       {child(component.child)}
-      <figcaption className="sf-figure-caption">
-        {text(props.caption)}
-        {props.source != null && <span className="sf-figure-source">Source: {text(props.source)}</span>}
-      </figcaption>
-    </figure>
+    </NumberedFigure>
   ),
   Callout: ({ props }) => (
     <Callout tone={props.tone === "tip" || props.tone === "warning" ? props.tone : "note"} title={props.title != null ? text(props.title) : undefined} figure={props.figure != null ? text(props.figure) : undefined}>

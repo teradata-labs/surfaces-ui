@@ -297,7 +297,7 @@ export class Bench {
       const name = `${slug(id)}~try`;
       writeDoc(docs, name, surface);
       const before = server.statements.length;
-      await loadReport(browser, `http://127.0.0.1:${this.options.viewerPort}/?doc=${encodeURIComponent(name)}&server=${encodeURIComponent(server.url)}&catalog=${def.catalog}`);
+      await loadReport(browser, `http://127.0.0.1:${this.options.viewerPort}/?doc=${encodeURIComponent(name)}&server=${encodeURIComponent(server.url)}&catalog=${def.catalog}${process.env.BENCH_SITE_CATALOG === "pages" ? "&pages=1" : ""}`);
       return liveStats(server.statements.slice(before));
     };
     const turn = this.liveTurn.then(run, run);
@@ -473,7 +473,7 @@ export class Bench {
             continue;
           }
           writeDoc(docs, record.id, surface);
-          url = `http://127.0.0.1:${this.options.viewerPort}/?doc=${encodeURIComponent(record.id)}&server=${encodeURIComponent(server!.url)}&catalog=${def.catalog}`;
+          url = `http://127.0.0.1:${this.options.viewerPort}/?doc=${encodeURIComponent(record.id)}&server=${encodeURIComponent(server!.url)}&catalog=${def.catalog}${process.env.BENCH_SITE_CATALOG === "pages" ? "&pages=1" : ""}`;
         }
         const statementsBefore = server?.statements.length ?? 0;
         const started = Date.now();

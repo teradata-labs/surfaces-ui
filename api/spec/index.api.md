@@ -2351,6 +2351,9 @@ export { JsonRenderOptions }
 
 export { JsonRenderSpec }
 
+// @public
+export const landingPageComponents: string[];
+
 export { LAYOUT_EDGE }
 
 // @public
@@ -2475,6 +2478,9 @@ export function pageFromCanvas(canvas: CanvasDocument): PageDocument;
 export { pageMessages }
 
 export { PageRecord }
+
+// @public
+export const pagesCatalog: NamedCatalog<string>;
 
 export { pageSurface }
 

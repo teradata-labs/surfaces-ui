@@ -613,6 +613,9 @@ export { OperationRuns }
 export { OperationScope }
 
 // @public
+export const pagesRenderers: Record<string, ComponentRenderer>;
+
+// @public
 interface Pair {
     fits: boolean;
     gap: number;

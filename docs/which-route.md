@@ -27,17 +27,17 @@ The last two rows are from one small run: one model (Claude Sonnet), three brief
 
 ### How the pages were judged
 
-The same 27 pages were scored blind, three at a time for one brief, from 1 to 5. The reviewer was a model (Claude Sonnet), one per comparison, so read these as a direction, not a measurement.
+Nine pages per route were scored blind, three at a time for one brief, from 1 to 5, by two reviewers per comparison (18 reviews). The reviewer was a model (Claude Sonnet), so read these as a direction, not a measurement.
 
 | | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
 |---|---|---|---|
-| Looks designed for its subject | 2.2 | 3.9 | 4.6 |
-| Reading order | 3.0 | 4.4 | 4.6 |
-| Charts and figures | 3.1 | 3.9 | 4.2 |
-| Finish (nothing cut off or overlapping) | 3.1 | 3.9 | 3.4 |
-| Chosen to ship, of nine | 0 | 4 | 5 |
+| Looks designed for its subject | 2.4 | 3.9 | 4.7 |
+| Reading order | 3.2 | 4.3 | 4.4 |
+| Charts and figures | 3.2 | 3.9 | 4.1 |
+| Finish (nothing cut off or overlapping) | 2.8 | 3.9 | 3.7 |
+| Chosen to ship, of 18 | 0 | 8 | 10 |
 
-A catalog surface is the cheapest and the safest, and the plainest: it was never the page a reviewer chose. It was furthest behind on the landing page (1.7 for design), where the agent drew no chart at all. When how the page looks is what matters, write a custom page in plain HTML; it kept the catalog's zero accessibility findings and had the best finish.
+A catalog surface is the cheapest and the safest, and the plainest: it was never the page a reviewer chose. Giving it a lead figure, numbered figures, bars over written numbers and, on the landing page, live charts through the pages catalog moved its scores by a few tenths and no further. What reviewers marked it down for was the page, not the parts: a headline far larger than anything under it, no bands or rules between sections, figures spread across the full width, and steps, questions and footers left as plain text. When how the page looks is what matters, write a custom page in plain HTML; it kept the catalog's zero accessibility findings.
 ## Making a catalog surface look designed
 
 A surface with no theme of its own comes out as a plain dashboard in the host's theme. That is right for an answer in a chat, and it is the wrong default for a page of its own. Four things change it, and the catalog's prompt asks an agent for each (the section called "The look"):
@@ -67,12 +67,12 @@ Left to itself a model settles on one look for every subject (in our runs: the S
 
 These need a component the catalog does not have, so a prompt cannot get them. If a page needs one, write a custom page.
 
-- A numbered caption under a chart ("Fig. 2"), or a footnote at the foot of the page.
+- A footnote at the foot of the page. (A numbered caption under a chart is `Figure`.)
 - A layout that is not rows and columns: text set beside a chart at its own measure, a figure that breaks the grid.
 - Any markup or CSS of the author's own. Nothing outside the catalog is drawn in a surface.
 
 ## For an agent
 
 - In a chat, or when a person will go on editing the page: a catalog surface, with the `artifact-pages` skill for a page document.
-- For a whole page where the design matters and nobody will rearrange it: a custom page, written as [html-elements.md](html-elements.md) says. Plan the look first (a theme, a masthead, how a section opens, a voice), put the palette in a theme, and write CSS with the theme's variables only. No skill for this ships in the plugin yet.
+- For a whole page where the design matters and nobody will rearrange it: a custom page, written as [html-elements.md](html-elements.md) says. Plan the look first (a theme, a masthead, how a section opens, a voice), put the palette in a theme, and write CSS with the theme's variables only. The plugin's `designed-pages` skill holds this method and is what a request such as "make a landing page" or "a designed report" reaches.
 - Never plain HTML with hand-written charts where a component exists: it costs the most to write and is the only route where accessibility is not handled for you.

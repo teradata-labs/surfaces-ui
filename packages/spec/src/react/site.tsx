@@ -184,3 +184,6 @@ export const siteComponentRenderers: Record<string, ComponentRenderer> = {
 
 /** Everything the site catalog draws: the basics and the components a site adds. */
 export const siteRenderers: Record<string, ComponentRenderer> = { ...basicsRenderers, ...siteComponentRenderers };
+
+/** Renderers for `pagesCatalog`: the analytics catalog's and the site's together. */
+export const pagesRenderers: Record<string, ComponentRenderer> = { ...analyticsRenderers, ...siteComponentRenderers };

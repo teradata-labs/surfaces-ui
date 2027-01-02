@@ -1,7 +1,7 @@
-import { type Catalog, type Surfaces, type SurfaceMessage, analyticsCatalog, applyMessage, siteCatalog, unheardEvents } from "@surfaces-ui/spec";
+import { type Catalog, type Surfaces, type SurfaceMessage, analyticsCatalog, applyMessage, pagesCatalog, siteCatalog, unheardEvents } from "@surfaces-ui/spec";
 import type { EvalDef } from "./evals.ts";
 
-export const catalogFor = (kind: EvalDef["catalog"]): Catalog => (kind === "site" ? siteCatalog : analyticsCatalog);
+export const catalogFor = (kind: EvalDef["catalog"]): Catalog => (kind === "site" ? (process.env.BENCH_SITE_CATALOG === "pages" ? pagesCatalog : siteCatalog) : analyticsCatalog) // BENCH_SITE_CATALOG=pages: the landing page is written with the site and analytics catalogs together;
 
 export interface Slip {
   /** Index of the message in the reply. */
