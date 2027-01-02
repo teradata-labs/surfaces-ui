@@ -2482,6 +2482,7 @@ select.sf-input:disabled {
 .sf-a2-text[data-variant="h3"] {
   font-size: var(--sf-font-size-title-3);
   font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
+  text-wrap: balance;
 }
 
 .sf-a2-text[data-variant="h4"],
@@ -10624,6 +10625,7 @@ button > .sf-item-control-icon:only-child {
   font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
+  text-wrap: balance;
 }
 
 .sf-site-section-lead {
@@ -17243,6 +17245,14 @@ button.sf-profile-value:focus-visible {
   font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
   line-height: var(--sf-line-height-tight);
   overflow-wrap: anywhere;
+  /* Lines of about one length, so a title that wraps never leaves one word alone on its last line. */
+  text-wrap: balance;
+}
+
+/* Running text under a title keeps its last line from being one word, without evening every line. */
+.sf-masthead-standfirst,
+.sf-section-head-caption {
+  text-wrap: pretty;
 }
 
 .sf-masthead-title {
